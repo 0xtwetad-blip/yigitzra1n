@@ -1,0 +1,39 @@
+name: Build iOS 16
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Скачиваем код репозитория
+        uses: actions/checkout@v4
+
+      - name: Освобождаем место на диске облачного Mac
+        run: |
+          sudo rm -rf /Applications/Xcode*
+          sudo rm -rf /Library/Developer/CoreSimulator/*
+
+      - name: Ставим нужные утилиты
+        run: |
+          brew install zstd libimobiledevice libirecovery libusb hudochenkov/sshpass/sshpass
+
+      - name: Собираем гибридную iOS 16
+        env:
+          YIGITZRA1N_NO_TELEMETRY: "1"
+        run: |
+          chmod +x yigitzra1n.sh scripts/*.sh scripts/*.py
+          ./yigitzra1n.sh prepare
+
+      - name: Упаковываем готовые файлы
+        run: |
+          rm -rf ipsw/*.ipsw
+          tar -czvf yigitzra1n_ready.tar.gz .
+
+      - name: Выгружаем архив для скачивания
+        uses: actions/upload-artifact@v4
+        with:
+          name: yigitzra1n-ios16-ready
+          path: yigitzra1n_ready.tar.gz
+          retention-days: 3
